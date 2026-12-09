@@ -73,6 +73,8 @@ daskhub:
           kubespawner_override:
             image: climateimpactlab/coastal-notebook:latest
             image_pull_policy: "Always"
+      networkPolicy:
+        enabled: false
     hub:
       resources:
         requests:
@@ -130,6 +132,8 @@ daskhub:
           c.KubeSpawner.environment.setdefault("DASK_GATEWAY__PUBLIC_ADDRESS", "/services/dask-gateway/")
           # Use JupyterHub to authenticate with Dask Gateway.
           c.KubeSpawner.environment.setdefault("DASK_GATEWAY__AUTH__TYPE", "jupyterhub")
+      networkPolicy:
+        enabled: false
     scheduling:
       userScheduler:
         enabled: true
@@ -153,6 +157,12 @@ daskhub:
           name: jhub-com-tls
         hosts:
           - "notebooks.cilresearch.org"
+      chp:
+        networkPolicy:
+          enabled: false
+      traefik:
+        networkPolicy:
+          enabled: false
 
   dask-gateway:
     gateway:
