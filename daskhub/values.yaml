@@ -46,13 +46,7 @@ daskhub:
       extraAnnotations:
         gke-gcsfuse/volumes: "true"
       networkPolicy:
-        egress:
-          - to:
-              - podSelector:
-                  matchLabels:
-                    app.kubernetes.io/name: dask-gateway
-            ports:
-              - port: 8000
+        enabled: false
       extraEnv:
         CIL_SCRATCH_PREFIX: "gs://impactlab-data-scratch"
         CIL_SCRATCH_BUCKET: "impactlab-data-scratch"
@@ -90,15 +84,7 @@ daskhub:
           cpu: "1.25"
           memory: 1Gi
       networkPolicy:
-        egress:
-          - ports:
-              - port: 6443
-          - to:
-              - podSelector:
-                  matchLabels:
-                    app.kubernetes.io/name: dask-gateway
-            ports:
-              - port: 8000
+        enabled: false
       config:
         Authenticator:
           admin_users:
@@ -166,13 +152,7 @@ daskhub:
     proxy:
       chp:
         networkPolicy:
-          egress:
-            - to:
-                - podSelector:
-                    matchLabels:
-                      app.kubernetes.io/name: dask-gateway
-              ports:
-                - port: 8000
+          enabled: false
       https:
         enabled: true
         type: secret
