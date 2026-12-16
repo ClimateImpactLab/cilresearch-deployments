@@ -45,6 +45,14 @@ daskhub:
       serviceAccountName: jhubuser
       extraAnnotations:
         gke-gcsfuse/volumes: "true"
+      networkPolicy:
+        egress:
+          - to:
+              - podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: dask-gateway
+            ports:
+              - port: 8000
       extraEnv:
         CIL_SCRATCH_PREFIX: "gs://impactlab-data-scratch"
         CIL_SCRATCH_BUCKET: "impactlab-data-scratch"
@@ -81,6 +89,16 @@ daskhub:
         limits:
           cpu: "1.25"
           memory: 1Gi
+      networkPolicy:
+        egress:
+          - ports:
+              - port: 6443
+          - to:
+              - podSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: dask-gateway
+            ports:
+              - port: 8000
       config:
         Authenticator:
           admin_users:
@@ -146,6 +164,15 @@ daskhub:
       maxAge: 1209600
 
     proxy:
+      chp:
+        networkPolicy:
+          egress:
+            - to:
+                - podSelector:
+                    matchLabels:
+                      app.kubernetes.io/name: dask-gateway
+              ports:
+                - port: 8000
       https:
         enabled: true
         type: secret
@@ -160,9 +187,9 @@ daskhub:
         optionHandler: |
           from dask_gateway_server.options import Options, Integer, String, Select, Mapping, Float, Bool
           from math import ceil
-  
+
           def cluster_options(user):
-  
+
               # A mapping from profile name to configuration overrides
               standard_cores = 1.0
               standard_mem = 6.25
@@ -172,7 +199,7 @@ daskhub:
                   "big": 3.5,
                   "giant": 7
               }
-  
+
               default_worker_tolerations = {
                   "0": {
                       "key": "k8s.dask.org_dedicated",
@@ -186,9 +213,9 @@ daskhub:
                       "value": "worker",
                       "effect": "NoSchedule"
                   }
-  
+
               }
-  
+
               # put scheduler in jupyter pool to make it non-preemptible
               scheduler_tolerations = [
                   {
@@ -203,9 +230,9 @@ daskhub:
                       "value": "user",
                       "effect": "NoSchedule"
                   }
-  
+
               ]
-  
+
               def option_handler(options):
                   if (":" not in options.worker_image) or (":" not in options.scheduler_image):
                       raise ValueError("When specifying an image you must also provide a tag")
@@ -216,25 +243,25 @@ daskhub:
                   default_extra_labels = {
                       "hub.jupyter.org/username": user.name,
                   }
-  
+
                   this_env = options.env_items
-  
+
                   # add active memory manager flag
                   this_env[
                     "DASK_DISTRIBUTED__SCHEDULER__ACTIVE_MEMORY_MANAGER__START"
                   ] = str(options.active_memory_manager)
-  
+
                   # add extra pip packages to be picked up by prepare.sh
                   if options.extra_pip_packages != "":
                       this_env["EXTRA_PIP_PACKAGES"] = options.extra_pip_packages
-  
+
                   # calculate cpu request and limit
                   # see above comment for why we are commenting out standard_cores for now
                   if options.cpus == 0.0:
                       cpu_req = scaling_factors[options.profile] * standard_cores
                   else:
                       cpu_req = options.cpus
-  
+
                   return {
                       "worker_cores": cpu_req,
                       # see https://github.com/dask/dask-gateway/blob/e409f0e87f45e0a51fd7c009b5ec010bc5253bf1/dask-gateway-server/dask_gateway_server/backends/kubernetes/controller.py#L1055
@@ -307,7 +334,7 @@ daskhub:
                       "scheduler_cores": options.scheduler_cores,
                       "scheduler_memory": options.scheduler_memory,
                   }
-          
+
               return Options(
                   Select(
                       "profile",
